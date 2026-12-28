@@ -1,0 +1,68 @@
+PROJECT : https://edaplayground.com/x/s6Up  FSM TRAFFIC CONTROLLER 
+
+# Introduction
+The Two-Road Traffic Light Controller is designed using Verilog HDL and a Finite State Machine (FSM). The main purpose of this project is to control traffic signals on two different roads, namely the Main Road and the Side Road. The controller operates in a fixed sequence to ensure that only one road gets a green signal at a time. It uses a clock signal, reset signal, counters and timing parameters to control the duration of each traffic light. The project is implemented using a Moore Finite State Machine, in which the outputs depend only on the current state.
+# Explanation of Design Code (design.sv)
+The design code contains the main logic of the traffic light controller. It defines the input and output signals, traffic light conditions, FSM states, counters and timing parameters.
+
+Module Declaration: The module is named traffic_light_fsm. It has two inputs, clk and reset, and two outputs, main_light and side_light. Both traffic light outputs are 2-bit signals because three different conditions (Red, Yellow and Green) are represented using two binary bits.
+
+Traffic Light Encoding: The traffic light conditions are defined using parameters. Red is represented by 00, Yellow by 01 and Green by 10. These binary values help the system identify which traffic light should be active.
+
+Timing Parameters: Four timing parameters are defined for the Main Green, Main Yellow, Side Green and Side Yellow signals. The green duration is set to 5 clock cycles, while the yellow duration is set to 2 clock cycles. Parameters make it easy to modify the timing without changing the complete program.
+
+FSM State Encoding: Four states are defined: S_MAIN_GREEN, S_MAIN_YELLOW, S_SIDE_GREEN and S_SIDE_YELLOW. Each state represents one stage of the traffic light sequence. Two bits are sufficient to represent all four states.
+
+State Registers: Two registers named state and next_state are declared. The state register stores the current state of the FSM, while next_state stores the state that the controller will enter next.
+
+Individual Counters: Four separate counters are used to measure the duration of each traffic light. The Main Green counter counts the duration of the main road green signal. The Main Yellow counter counts the duration of the main road yellow signal. Similarly, the Side Green and Side Yellow counters measure the duration of the side road signals. When a state is active, its corresponding counter increments, while the other counters are cleared.
+State Register Block
+The state register block is written using always @(posedge clk or posedge reset). It updates the current state whenever the clock changes from LOW to HIGH or when reset becomes HIGH. When reset is activated, the FSM returns to its initial state, S_MAIN_GREEN. All counters are also reset to zero in the counter block. When reset is deactivated, the state register takes the value of next_state. Non-blocking assignment (<=) is used because this is sequential logic.
+Counter Block
+The counter block is responsible for measuring the duration of each traffic light. It uses a clocked always block with reset. When reset is HIGH, all counters are initialized to zero. During normal operation, the counter corresponding to the current state increases by one on every rising clock edge. The remaining counters are set to zero. For example, when the Main Green state is active, main_green_count increases until the required timing value is reached. This helps the controller decide when to change the traffic light.
+Next-State Logic Block
+The next-state logic determines which state should be activated after the current state completes its duration. It is written using always @(*), which represents combinational logic. A case statement checks the current state and compares its counter value with the corresponding timing parameter. When the required count is reached, the controller moves to the next state. The sequence is Main Green, Main Yellow, Side Green, Side Yellow and then back to Main Green. Blocking assignment (=) is used because this is combinational logic.
+Output Logic Block
+The output logic controls the traffic lights according to the current FSM state. It is also written using always @(*). In the Main Green state, the main road gets Green and the side road gets Red. In the Main Yellow state, the main road gets Yellow while the side road remains Red. In the Side Green state, the main road gets Red and the side road gets Green. In the Side Yellow state, the main road remains Red and the side road gets Yellow. Since the outputs depend only on the current state, this design is called a Moore FSM.
+# Explanation of Testbench Code (testbench.sv)
+The testbench is used to test and verify the working of the traffic light controller without connecting actual hardware. It provides the clock and reset signals to the design and observes the output signals.
+
+Timescale: The statement timescale 1ns/1ps defines the simulation time unit as nanoseconds and the time precision as picoseconds.
+
+Signal Declaration: The testbench declares clk and reset as register signals because they are generated by the testbench. The main_light and side_light signals are declared as wires because they receive outputs from the design module.
+
+Module Instantiation: The traffic light controller module is connected to the testbench using module instantiation. The four timing parameters are assigned values of 5, 2, 5 and 2 respectively. The instance name is dut, which represents the Device Under Test.
+
+Waveform Generation: The $dumpfile("dump.vcd") command creates a VCD file named dump.vcd. The $dumpvars(0, tb_traffic_light) command records the testbench signals and the instantiated design signals. This file is used to display the waveforms in EPWave.
+
+Clock Generation: The clock is initially set to zero. The statement forever #5 clk = ~clk changes the clock value every 5 nanoseconds. Therefore, the clock period is 10 nanoseconds, with a frequency of 100 MHz.
+
+Reset and Simulation: Initially, reset is set to HIGH. After 12 nanoseconds, it becomes LOW, allowing the FSM to start normal operation. The simulation continues for another 150 nanoseconds and then $finish stops the simulation.
+
+Monitor Statement: The $monitor command continuously displays the simulation time and the binary values of the Main Road and Side Road traffic light outputs whenever any of the monitored values changes. This helps verify the traffic light sequence in the console.
+# Explanation of Waveform (EPWave)
+The waveform is the graphical representation of the simulation results. It shows how the input and output signals change with respect to simulation time. In this project, the waveform is generated using the VCD file and displayed using EPWave.
+
+Clock Signal (clk): The clock signal is represented by continuous square-shaped pulses. It changes between HIGH and LOW at regular intervals. Each rising edge of the clock synchronizes the operation of the FSM and counters. The clock period in this simulation is 10 nanoseconds.
+
+Main Road Signal (main_light[1:0]): This signal represents the traffic light condition of the Main Road. Initially, it shows 10, which represents Green. After the green duration is completed, it changes to 01, representing Yellow. Then it changes to 00, representing Red, when the Side Road gets the Green signal. After the Side Road completes its cycle, the Main Road becomes Green again.
+
+Reset Signal (reset): The reset signal is initially HIGH, which initializes the FSM to the Main Green state and clears all counters. After 12 nanoseconds, the reset signal becomes LOW, allowing normal operation to begin.
+
+Side Road Signal (side_light[1:0]): This signal represents the traffic light condition of the Side Road. Initially, it remains 00, representing Red. When the Main Road changes to Red, the Side Road changes to 10, representing Green. After the green duration is completed, it changes to 01, representing Yellow, and finally returns to 00, representing Red.
+Traffic Light Output Encoding
+Binary value	Traffic light
+00	Red
+01	Yellow
+10	Green
+Complete Traffic Light Sequence
+State	Main Road	Side Road	Duration
+S_MAIN_GREEN	Green	Red	5 clock cycles
+S_MAIN_YELLOW	Yellow	Red	2 clock cycles
+S_SIDE_GREEN	Red	Green	5 clock cycles
+S_SIDE_YELLOW	Red	Yellow	2 clock cycles
+The controller repeats this sequence continuously until the simulation is stopped or reset is activated.
+# Working of the Complete Project
+Initially, the reset signal is activated, which brings the FSM to its starting state, Main Green. The Main Road receives a Green signal, while the Side Road receives a Red signal. The Main Green counter starts counting clock cycles. When the required green duration is completed, the FSM moves to Main Yellow. After the yellow duration is completed, the Main Road changes to Red and the Side Road changes to Green. The Side Green counter then starts counting. Once its duration is completed, the FSM moves to Side Yellow. Finally, after the Side Yellow duration is completed, the FSM returns to Main Green. This process repeats continuously. The testbench generates the clock and reset signals, while Icarus Verilog performs the simulation and EPWave displays the waveform to verify the operation.
+# Conclusion
+The Two-Road Traffic Light Controller was successfully designed using Verilog HDL and implemented using a Moore Finite State Machine. Separate state register, next-state logic and output logic blocks were created. Four individual counters were used to control the duration of each traffic light, and parameters were used to define the timing values. A testbench was developed to generate clock and reset signals and verify the operation of the design. The simulation was performed using Icarus Verilog, and the output waveforms were observed using EPWave. The simulation demonstrates the correct sequence of Main Green, Main Yellow, Side Green and Side Yellow, completing one full traffic light cycle.
